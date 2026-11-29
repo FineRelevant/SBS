@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "storage.c" "socket.c"
+    SRCS "main.c" "storage.c" "web.c" "socket.c" "usb.c"
     INCLUDE_DIRS "."
-    REQUIRES nvs_flash esp_wifi esp_netif
+    REQUIRES nvs_flash esp_wifi esp_netif esp_driver_usb_serial_jtag
 )

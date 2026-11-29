@@ -5,12 +5,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "storage.h"
-
-#define ENABLE_SOCKET_MODULE 1
-
-#if ENABLE_SOCKET_MODULE
 #include "socket.h"
-#endif
+#include "usb.h"
+
+#define ENABLE_WIFI_AP  1
+#define ENABLE_USB_HTTP 1
 
 #define REG32(addr) (*(volatile uint32_t *)(addr))
 
@@ -42,8 +41,12 @@ void app_main(void) {
     setenv("TZ", g_cfg.tz, 1);
     tzset();
 
-#if ENABLE_SOCKET_MODULE
+#if ENABLE_WIFI_AP
     socket_start();
+#endif
+
+#if ENABLE_USB_HTTP
+    usb_start();
 #endif
 
     int last_min = -1;
