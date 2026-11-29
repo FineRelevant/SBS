@@ -2,9 +2,11 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <time.h>
+#include <sys/time.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "storage.h"
+#include "ds1302.h"
 #include "socket.h"
 #include "usb.h"
 
@@ -37,9 +39,16 @@ void app_main(void) {
     storage_init();
     storage_load();
     hw_init();
+    ds1302_init();
 
     setenv("TZ", g_cfg.tz, 1);
     tzset();
+
+    time_t rtc_ts = 0;
+    if (ds1302_get_time(&rtc_ts)) {
+        struct timeval tv = { .tv_sec = rtc_ts, .tv_usec = 0 };
+        settimeofday(&tv, NULL);
+    }
 
 #if ENABLE_WIFI_AP
     socket_start();
@@ -57,7 +66,7 @@ void app_main(void) {
         time(&now);
         localtime_r(&now, &tm_info);
 
-        if (tm_info.tm_year >= 124 && tm_info.tm_min != last_min) {
+        if (!g_cfg.holidays && tm_info.tm_year >= 124 && tm_info.tm_min != last_min) {
             last_min = tm_info.tm_min;
             uint8_t day_bit = (tm_info.tm_wday == 0) ? 0b01000000 : (1 << (tm_info.tm_wday - 1));
 
