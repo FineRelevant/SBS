@@ -28,7 +28,6 @@ namespace event
 	enum class ApplicationState : std::uint8_t
 	{
 		Running = 0,
-		Synchronization,
 		Configuration,
 	};
 

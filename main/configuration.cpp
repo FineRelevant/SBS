@@ -6,6 +6,8 @@
 #include "esp_log.h"
 #include "events.hpp"
 #include "filesystem.hpp"
+#include "freertos/idf_additions.h"
+#include "freertos/projdefs.h"
 #include "internet_config.hpp"
 #include "nvs.h"
 #include "scheduler.hpp"
@@ -1323,18 +1325,18 @@ namespace internet
 
     esp_err_t ConfigurationService::start()
     {
-        auto result = InternetConfigManager::load_from_nvs();
-        if (result.has_value())
+        auto config = InternetConfigManager::load_from_nvs();
+        if (config.has_value())
         {
-            config_ = std::move(*result);
+            config_ = std::move(*config);
         }
-        else if (result.error() == ESP_ERR_NVS_NOT_FOUND)
+        else if (config.error() == ESP_ERR_NVS_NOT_FOUND)
         {
             config_ = {};
         }
         else
         {
-            return result.error();
+            return config.error();
         }
 
         register_event_handlers();
@@ -1363,6 +1365,20 @@ namespace internet
             return err;
         }
 
+        const esp_timer_create_args_t args = {
+            .callback = resync_timer_callback,
+            .arg = this,                    // pass 'this'
+            .dispatch_method = ESP_TIMER_TASK,
+            .name = "sync_timer",
+            .skip_unhandled_events = false,
+        };
+
+        ESP_ERROR_CHECK(esp_timer_create(&args, &synchronization_timer_));
+        if (config_.configuration_service.time_resync_ms != 0)
+        {
+            ESP_ERROR_CHECK(esp_timer_start_periodic(synchronization_timer_, config_.configuration_service.time_resync_ms * 1000)); // Microseconds
+        }
+
         return ESP_OK;
     }
 
@@ -1384,9 +1400,18 @@ namespace internet
                 return result;
             }
         }
+        if (wifi_service_.access_point_state() == WifiService::AccessPointState::Started)
+        {
+            auto result = wifi_service_.stop_access_point();
+            if (result != ESP_OK)
+            {
+                return result;
+            }
+        }
         return ESP_OK;
     }
 
+    // Starts configuration mode
     void ConfigurationService::start_configuration()
     {
       ESP_LOGI(k_tag, "Start configuration");
@@ -1479,7 +1504,8 @@ namespace internet
 
     void ConfigurationService::start_synchronization()
     {
-        // TODO: implement
+        ESP_ERROR_CHECK(scheduler_.recalculate());
+        // TODO: Implement future RTC driver handling
     }
 
     void ConfigurationService::start_recovery()
@@ -1673,7 +1699,7 @@ namespace internet
                     return ESP_FAIL;
                 }
 
-                InternetConfig new_cfg = config_;          // start from current
+                InternetConfig new_cfg = config_; // start from current
                 bool ok = json_to_config(root, new_cfg);
                 cJSON_Delete(root);
 
@@ -1862,19 +1888,18 @@ namespace internet
 
         switch (data.state)
         {
+            case event::ApplicationState::Running:
+            {
+                service.stop();
+                break;
+            }
             case event::ApplicationState::Configuration:
             {
                 service.start_configuration();
                 break;
             }
-            case event::ApplicationState::Synchronization:
-            {
-                service.start_synchronization();
-                break;
-            }
             default:
             {
-                service.stop();
                 break;
             }
         }
@@ -1943,7 +1968,13 @@ namespace internet
     {
         auto& service = *static_cast<ConfigurationService*>(context);
 
-        ESP_LOGI(k_tag, "on_sync() triggered");
-        ESP_ERROR_CHECK(service.scheduler_.recalculate());
+        service.start_synchronization();
+    }
+
+    void ConfigurationService::resync_timer_callback(void* context)
+    {
+        auto& service = *static_cast<ConfigurationService*>(context);
+
+        service.start_synchronization();
     }
 } // namespace internet

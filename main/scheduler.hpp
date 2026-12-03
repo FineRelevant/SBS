@@ -46,7 +46,7 @@ namespace scheduler
 
     struct BellRuntimeSettings
     {
-        std::string timezone{"Europe/London"};
+        std::string timezone{};
         std::chrono::milliseconds bell_duration{};
         std::chrono::milliseconds warning_lead_time{};
         std::string active_schedule_id{};

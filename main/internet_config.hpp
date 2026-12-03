@@ -53,6 +53,9 @@ namespace internet
 			ApSta,
 		};
 		OperatingMode mode{OperatingMode::Ap};
+
+		// 0 disables periodic synchronization
+		std::uint32_t time_resync_ms{3600000};
 	};
 
 	struct InternetConfig

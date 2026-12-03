@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <atomic>
@@ -32,7 +31,6 @@ private:
     // Different led strip colors according to the application mode.
     static constexpr Rgb k_led_onboard_rgb_conf_ = {0, 5, 0};
     static constexpr Rgb k_led_onboard_rgb_run_ = {0, 0, 0};
-    static constexpr Rgb k_led_onboard_rgb_sync_ = {2, 0, 3};
 
     static constexpr uint32_t k_button_poll_interval_ms_ = 10;
     static constexpr uint32_t k_button_debounce_ms_ = 30;
@@ -47,8 +45,6 @@ private:
     };
 
     bool started_{false};
-
-
     
     static void on_bell_due(
         const event::Event&,

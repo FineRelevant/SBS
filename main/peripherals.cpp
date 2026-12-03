@@ -1,4 +1,3 @@
-
 #include "peripherals.hpp"
 
 #include "esp_check.h"
@@ -216,10 +215,8 @@ void HardwareController::handle_application_state_changed(
         case event::ApplicationState::Running:
             set_onboard_rgb(k_led_onboard_rgb_run_);
             break;
-            
-        case event::ApplicationState::Synchronization:
-            set_onboard_rgb(k_led_onboard_rgb_sync_);
-            break;
+        default:
+            set_onboard_rgb({0, 0, 0});
     }
 }
 

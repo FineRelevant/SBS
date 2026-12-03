@@ -13,7 +13,7 @@
 #include "mdns.hpp"
 #include "scheduler.hpp"
 
-
+#include "esp_timer.h"
 #include "esp_err.h"
 
 namespace internet
@@ -111,6 +111,7 @@ namespace internet
         storage::FilesystemService& filesystem_service_;
         scheduler::SntpClient& sntp_client_;
         scheduler::BellScheduler& scheduler_;
+        esp_timer_handle_t synchronization_timer_;
         HttpServer server_{};
         Mdns mdns_;
 
@@ -141,6 +142,8 @@ namespace internet
         static void on_ap_started(const event::Event& event, const event::WifiApStarted& data, void* context);
         static void on_wifi_reconnect_threshold_reached(const event::Event& event, const event::WifiReconnectThresholdReached& data, void* context);
         static void on_sync(const event::Event& event, const event::SntpTimeSynced& data, void* context);
+
+        static void resync_timer_callback(void* context);
 
         void publish_wifi_configuration_started();
         void publish_wifi_configuration_stopped();

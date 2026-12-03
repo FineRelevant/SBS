@@ -97,6 +97,12 @@ namespace internet
             return std::unexpected(ESP_ERR_INVALID_ARG);
         }
 
+        auto time_resync_ms = nvs->get_u32("time_resync_ms");
+        if (!time_resync_ms.has_value())
+        {
+            return std::unexpected(time_resync_ms.error());
+        }
+
         auto mode = static_cast<ConfigurationServiceConfig::OperatingMode>(configuration_service_mode.value());
         
         return InternetConfig{
@@ -121,7 +127,8 @@ namespace internet
                 },
             },
             .configuration_service{
-                .mode = mode
+                .mode = mode,
+                .time_resync_ms = *time_resync_ms,
             },
         };
     }
@@ -211,6 +218,12 @@ namespace internet
         if (configuration_service_mode != ESP_OK)
         {
             return configuration_service_mode;
+        }
+
+        auto time_resync_ms = nvs->set_u32("time_resync_ms", config.configuration_service.time_resync_ms);
+        if (configuration_service_mode != ESP_OK)
+        {
+            return time_resync_ms;
         }
 
         return nvs->commit();
